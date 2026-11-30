@@ -1896,6 +1896,10 @@ class Proxy:
                 flow.response = http.Response.make(
                     meta.get("status_code", 200), b"", headers_dict,
                 )
+                # Response.make derives length from the empty HEAD body, not the cached GET.
+                flow.response.headers.pop("content-length", None)
+                if (length := headers_dict.get("content-length")) is not None:
+                    flow.response.headers["content-length"] = length
                 flow._save_response = False
                 flow._cached = True
                 flow._short_circuit = True
@@ -1912,6 +1916,10 @@ class Proxy:
                 flow.response = http.Response.make(
                     meta.get("status_code", 200), b"", headers_dict,
                 )
+                # Preserve the GET length, or leave it unknown if metadata has none.
+                flow.response.headers.pop("content-length", None)
+                if (length := headers_dict.get("content-length")) is not None:
+                    flow.response.headers["content-length"] = length
                 flow._save_response = False
                 flow._cached = True
                 flow._short_circuit = True
